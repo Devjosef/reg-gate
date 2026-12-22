@@ -1,5 +1,7 @@
 # reg-gate: EU Regulatory Triage + Policy Harness (Apple Silicon)
 
+[![Hugging Face](https://shields.io🤗%20Hugging%20Face-Dvjosef%2Freg--gate--qwen2.5--3b--mlx-yellow)](https://huggingface.co)
+
 A lightweight, zero-egress regulatory triage pipeline fine-tuned on **Apple M4 (16 GB)** using `mlx-lm`. Converts messy EU supervisory inquiries (EBA, ESMA, DORA, CRR, PSD2) into structured JSON (`regulator`, `legal_act`, `topic`, `subject_matter`, `ruling`) wrapped in a deterministic **`ALLOW` / `HALT` / `DENY`** shortcircuit policy gate (`harness.py`).
 
 ## Benchmark (N = 150 Unseen EU Cases)
