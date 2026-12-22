@@ -1,0 +1,2 @@
+Inquiry: Under DORA, must a financial entity notify its competent authority of a major ICT-related incident if the incident was contained within 4 hours but affected critical payment clearing services?
+Background: A credit institution experienced an outage in its SEPA clearing gateway lasting 3 hours and 40 minutes.

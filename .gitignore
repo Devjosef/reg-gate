@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.gguf
+*-fused/
+eu-finreg-data/
+triage_results.jsonl
+benchmark_failures.jsonl
+.DS_Store
