@@ -1,4 +1,4 @@
-# reg-gate — Local EU Regulatory Triage + Policy Harness (Apple Silicon)
+# reg-gate: EU Regulatory Triage + Policy Harness (Apple Silicon)
 
 A lightweight, zero-egress regulatory triage pipeline fine-tuned on **Apple M4 (16 GB)** using `mlx-lm`. Converts messy EU supervisory inquiries (EBA, ESMA, DORA, CRR, PSD2) into structured JSON (`regulator`, `legal_act`, `topic`, `subject_matter`, `ruling`) wrapped in a deterministic **`ALLOW` / `HALT` / `DENY`** shortcircuit policy gate (`harness.py`).
 
