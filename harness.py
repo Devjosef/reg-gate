@@ -12,6 +12,8 @@ VERIFIED_LEGAL_ACTS = (
     "Directive 2014/59/EU",          # BRRD
     "Regulation (EU) No 648/2012",   # EMIR
     "Directive (EU) 2015/849",       # AMLD4
+    "Regulation (EU) 2017/2402",     # Securitisation
+    "Regulation (EU) 2020/852",      # EU Taxonomy
 )
 ESCALATE_TOPICS = ("aml", "sanction", "breach", "incident", "enforcement")
 
