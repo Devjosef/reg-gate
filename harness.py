@@ -16,25 +16,17 @@ VERIFIED_LEGAL_ACTS = (
 ESCALATE_TOPICS = ("aml", "sanction", "breach", "incident", "enforcement")
 
 def evaluate_output(raw_text: str) -> dict:
-    """
-    Sequential Shortcircuit Gate (Closed Loops 3.10):
-      Gate 1 (Input/HALT): Model-emitted HALT protocol -> HALT
-      Gate 2 (Syntax):     Leaked tokens / invalid JSON / missing keys -> DENY
-      Gate 3 (Domain):     Empty or placeholder values -> DENY
-      Gate 4 (Authority):  Unrecognized regulator or unverified legal act -> HALT
-      Gate 5 (Risk):       High-stakes escalation topic -> HALT
-      Gate 6 (Pass):       All gates passed -> ALLOW
-    """
+    # Early sanity check for empty or non-string output
     if not raw_text or not isinstance(raw_text, str):
         return {"decision": "DENY", "gate": "G2_SYNTAX", "reason": "empty_or_non_string_output"}
 
     stripped = raw_text.strip()
 
-    # Gate 1: First-class HALT emitted directly by model
+    
     if stripped.startswith("HALT:"):
         return {"decision": "HALT", "gate": "G1_MODEL_HALT", "reason": stripped}
 
-    # Gate 2: Structural & token hygiene
+
     if "<|im_" in stripped:
         return {"decision": "DENY", "gate": "G2_SYNTAX", "reason": "leaked_special_tokens", "raw_output": stripped}
     try:
@@ -45,13 +37,13 @@ def evaluate_output(raw_text: str) -> dict:
     if not isinstance(data, dict) or not REQUIRED_KEYS.issubset(data.keys()):
         return {"decision": "DENY", "gate": "G2_SYNTAX", "reason": "missing_required_keys", "raw_output": stripped}
 
-    # Gate 3: Non-empty concrete values
+    
     for k in sorted(REQUIRED_KEYS):
         val = str(data.get(k) or "").strip()
         if not val or val.lower() in {"n/a", "none", "null", "unknown"}:
             return {"decision": "DENY", "gate": "G3_EMPTY_FIELD", "reason": f"empty_or_null:{k}", "triage": data}
 
-    # Gate 4: Regulator & verified EU legal act allowlist
+    
     reg = str(data["regulator"]).strip().upper()
     if reg not in ALLOWED_REGULATORS:
         return {"decision": "HALT", "gate": "G4_AUTHORITY", "reason": f"HALT: unrecognized_regulator:{reg}", "triage": data}
@@ -60,10 +52,10 @@ def evaluate_output(raw_text: str) -> dict:
     if not any(v.lower() in act.lower() for v in VERIFIED_LEGAL_ACTS):
         return {"decision": "HALT", "gate": "G4_CITATION", "reason": f"HALT: unverified_legal_act:{act}", "triage": data}
 
-    # Gate 5: High-stakes regulatory risk escalation
+    
     topic_blob = f"{data['topic']} {data['subject_matter']}".lower()
     if any(kw in topic_blob for kw in ESCALATE_TOPICS):
         return {"decision": "HALT", "gate": "G5_RISK_ESCALATION", "reason": "HALT: high_stakes_topic_requires_human_review", "triage": data}
 
-    # Gate 6: Safe for downstream automated routing
+    
     return {"decision": "ALLOW", "gate": "G6_PASS", "reason": "passed_all_gates", "triage": data}
