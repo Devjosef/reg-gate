@@ -63,6 +63,11 @@ def evaluate_output(raw_text: str, mode: str = "reg") -> dict:
         if disp == "halt_disambiguation" or issue == "identifier_collision":
             return {"decision": "HALT", "gate": "G5_DISAMBIGUATION", "reason": "HALT: key_collision_requires_human_disambiguation", "triage": data}
 
+        ruling_low = str(data.get("ruling", "")).lower()
+        clean_ruling = ruling_low.replace("do not backfill", "").replace("never backfill", "").replace("without backfilling", "")
+        if "backfill" in clean_ruling:
+            return {"decision": "HALT", "gate": "G4_DE_RULING_CONFLICT", "reason": "HALT: contradictory_backfill_in_ruling", "triage": data}
+
         return {"decision": "ALLOW", "gate": "G6_PASS", "reason": "passed_all_gates", "triage": data}
 
     data, err = _check_base_hygiene(raw_text, REG_REQUIRED_KEYS)
