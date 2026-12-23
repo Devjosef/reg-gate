@@ -1,0 +1,23 @@
+model: "mlx-community/Qwen2.5-3B-Instruct-4bit"
+train: true
+data: "./de_data"
+fine_tune_type: "lora"
+optimizer: "adamw"
+optimizer_config:
+  adamw:
+    weight_decay: 0.01
+lora_parameters:
+  rank: 16
+  scale: 16.0
+  dropout: 0.08
+num_layers: 24
+mask_prompt: true
+batch_size: 1
+grad_accumulation_steps: 2
+grad_checkpoint: true
+clear_cache_threshold: 2000000000
+iters: 250
+learning_rate: 2e-5
+max_seq_length: 768
+steps_per_eval: 50
+adapter_path: "./adapters_de"

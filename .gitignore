@@ -6,3 +6,4 @@ eu-finreg-data/
 triage_results.jsonl
 benchmark_failures.jsonl
 .DS_Store
+de_data/

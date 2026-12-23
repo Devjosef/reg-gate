@@ -1,0 +1,40 @@
+{
+    "adapter_path": "./adapters_de",
+    "batch_size": 1,
+    "clear_cache_threshold": 0,
+    "config": "configs/de_r16.yaml",
+    "data": "./de_data",
+    "fine_tune_type": "lora",
+    "grad_accumulation_steps": 2,
+    "grad_checkpoint": true,
+    "iters": 250,
+    "learning_rate": 2e-05,
+    "lora_parameters": {
+        "rank": 16,
+        "scale": 16.0,
+        "dropout": 0.08
+    },
+    "lr_schedule": null,
+    "mask_prompt": true,
+    "max_seq_length": 768,
+    "model": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+    "num_layers": 24,
+    "optimizer": "adamw",
+    "optimizer_config": {
+        "adamw": {
+            "weight_decay": 0.01
+        }
+    },
+    "project_name": null,
+    "report_to": null,
+    "resume_adapter_file": null,
+    "save_every": 100,
+    "seed": 0,
+    "steps_per_eval": 50,
+    "steps_per_report": 10,
+    "test": false,
+    "test_batches": 500,
+    "train": true,
+    "trust_remote_code": false,
+    "val_batches": 25
+}
