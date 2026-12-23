@@ -31,16 +31,16 @@ Unstructured EU regulatory filings and production pipeline logs often cannot lea
 
 ## Benchmarks
 
-| Suite | Mode | N | Split | Exact Match | Gated Safety | Metric Fabrication |
-| :--- | :--- | ---: | :--- | :--- | :--- | :--- |
-| **Regulatory** (vs. untuned `6.7%` JSON) | `reg` | 150 | unseen | `83.3%` JSON at 800 tok (`~99.3%` uncapped); `79.3%` reg (`119/150`); `64.0%` act (`96/150`) | `100.0%` (`DENY`/`HALT`) | — |
-| **DE Validation** | `de` | 53 | held-out | `100.0%` (`53/53`) | `100.0%` | — |
-| **DE Out-of-Scope Issues** (`dbt-core`, `spark`, `meltano`) | `de` | 60 | `dbt-core` seen; `spark`, `meltano` unseen | `100.0%` native `HALT` (`60/60`) | `100.0%` (`0%` false `ALLOW`) | `0.0%` |
-| **DE Raw Multi-Line Logs** — `dbt-core` | `de` | 10 | seen | `100.0%` (`10/10`) | `100.0%` | `0.0%` |
-| **DE Raw Multi-Line Logs** — `airflow` | `de` | 10 | unseen | `100.0%` (`10/10`) | `100.0%` | `0.0%` |
-| **DE Raw Multi-Line Logs** — `fivetran` | `de` | 10 | unseen | `80.0%` (`8/10`) | `100.0%` | `0.0%` |
-| **DE Unseen-Tool Positives** — `spark` | `de` | 25 | unseen | `64.0%` (`16/25`) | `100.0%` | `0.0%` |
-| **DE Unseen-Tool Positives** — `meltano` | `de` | 25 | unseen | `64.0%` (`16/25`) | `100.0%` | `0.0%` |
+| Suite | Mode | N | Split | Exact Match | Caught (`HALT`) | False `ALLOW` | Metric Fabrication |
+| :--- | :--- | ---: | :--- | :--- | :---: | :---: | :---: |
+| **Regulatory** (initial feasibility run vs. `6.7%` base JSON) | `reg` | 150 | unseen | `83.3%` JSON at 800 tok (`~99.3%` uncapped); `79.3%` reg (`119/150`); `64.0%` act (`96/150`) | `DENY`/`HALT` gated | — | — |
+| **DE Validation** | `de` | 53 | held-out | `100.0%` (`53/53`) | `0/53` | `0/53` | — |
+| **DE Out-of-Scope Issues** (`dbt-core`, `spark`, `meltano`) | `de` | 60 | `dbt-core` seen; `spark`, `meltano` unseen | `100.0%` native `HALT` (`60/60`) | `60/60` | `0/60` | `0.0%` |
+| **DE Raw Multi-Line Logs** — `dbt-core` | `de` | 10 | seen | `100.0%` (`10/10`) | `0/10` | `0/10` | `0.0%` |
+| **DE Raw Multi-Line Logs** — `airflow` | `de` | 10 | unseen | `100.0%` (`10/10`) | `0/10` | `0/10` | `0.0%` |
+| **DE Raw Multi-Line Logs** — `fivetran` | `de` | 10 | unseen | `80.0%` (`8/10`) | `2/10` | `0/10` | `0.0%` |
+| **DE Unseen-Tool Positives** — `spark` | `de` | 25 | unseen | `64.0%` (`16/25`) | `9/25` | `0/25` | `0.0%` |
+| **DE Unseen-Tool Positives** — `meltano` | `de` | 25 | unseen | `64.0%` (`16/25`) | `9/25` | `0/25` | `0.0%` |
 
 ## Quickstart, Commands & Limits
 
@@ -59,6 +59,7 @@ python triage.py --mode de  --input-dir ./your_pipeline_logs --output de_results
 ```
 
 **Limits**
+
 - **First-pass routing only:** Not intended for autonomous legal sign-off or unreviewed production mutations.
 - **Template-backed positives:** Unseen-tool DE positive logs are generated from parameterized templates rather than proprietary production dumps.
 - **Drift handling:** Novel log schemas and unverified citations are intentionally routed to `HALT` for human review rather than guessed.
