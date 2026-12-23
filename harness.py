@@ -20,6 +20,12 @@ ESCALATE_TOPICS = ("aml", "sanction", "breach", "incident", "enforcement")
 DE_REQUIRED_KEYS = {"pipeline_stage", "issue_class", "disposition", "affected_metric", "ruling"}
 ALLOWED_DE_ISSUES = {"missing_timestamp", "missing_identifier", "snapshot_gap", "identifier_collision"}
 ALLOWED_DE_DISPOSITIONS = {"mark_unrecorded", "exclude_and_log", "preserve_null", "halt_disambiguation"}
+DE_ISSUE_DISPOSITION_MAP = {
+    "missing_timestamp": "mark_unrecorded",
+    "missing_identifier": "exclude_and_log",
+    "snapshot_gap": "preserve_null",
+    "identifier_collision": "halt_disambiguation",
+}
 
 def _check_base_hygiene(raw_text: str, required_keys: set):
     if not raw_text or not isinstance(raw_text, str):
@@ -60,11 +66,14 @@ def evaluate_output(raw_text: str, mode: str = "reg") -> dict:
         if disp not in ALLOWED_DE_DISPOSITIONS:
             return {"decision": "HALT", "gate": "G4_DE_SCHEMA", "reason": f"HALT: unknown_disposition:{disp}", "triage": data}
 
+        if DE_ISSUE_DISPOSITION_MAP[issue] != disp:
+            return {"decision": "HALT", "gate": "G4_DE_PAIR_MISMATCH", "reason": f"HALT: mismatched_pair:{issue}->{disp}", "triage": data}
+
         if disp == "halt_disambiguation" or issue == "identifier_collision":
             return {"decision": "HALT", "gate": "G5_DISAMBIGUATION", "reason": "HALT: key_collision_requires_human_disambiguation", "triage": data}
 
         ruling_low = str(data.get("ruling", "")).lower()
-        clean_ruling = ruling_low.replace("do not backfill", "").replace("never backfill", "").replace("without backfilling", "")
+        clean_ruling = ruling_low.replace("do not backfill", "").replace("never backfill", "").replace("without backfilling", "").replace("or backfill", "").replace("not backfill", "")
         if "backfill" in clean_ruling:
             return {"decision": "HALT", "gate": "G4_DE_RULING_CONFLICT", "reason": "HALT: contradictory_backfill_in_ruling", "triage": data}
 

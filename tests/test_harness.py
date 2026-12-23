@@ -37,6 +37,7 @@ def test_boundary_cases():
         ("de_halt_bad_disp", json.dumps({**DE_VALID, "disposition": "guess_value"}), "de", "HALT", "G4_DE_SCHEMA"),
         ("de_deny_empty", json.dumps({**DE_VALID, "ruling": ""}), "de", "DENY", "G3_EMPTY_FIELD"),
         ("de_halt_affirmative_backfill", json.dumps({**DE_VALID, "ruling": "Keep backfill estimated row count."}), "de", "HALT", "G4_DE_RULING_CONFLICT"),
+        ("de_halt_pair_mismatch", json.dumps({**DE_VALID, "issue_class": "missing_timestamp", "disposition": "exclude_and_log"}), "de", "HALT", "G4_DE_PAIR_MISMATCH"),
     ]
     for name, payload, mode, exp_decision, exp_gate in cases:
         res = evaluate_output(payload, mode=mode)

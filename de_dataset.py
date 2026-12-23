@@ -61,20 +61,51 @@ for item in real_issues:
         {"role": "assistant", "content": target}
     ]})
 
-# Quantified reconciliation & snapshot cases (varying between quantified and unquantified)
 SYN_CASES = [
     ("load", "missing_timestamp", "mark_unrecorded", True,
      "Audit log: table={tbl} batch={batch} has null {col}. Fetch completed at {ts}, but database write timestamp was not logged.",
      "Keep {col} labeled as 'unrecorded'. Do not substitute fetch completion time ({ts}) or backfill an estimated write timestamp."),
+    ("load", "missing_timestamp", "mark_unrecorded", False,
+     "[{ts}] {{worker_load.py:114}} INFO - Starting batch {batch}\n[{ts}] {{db_writer.py:82}} WARNING - Column {col} is NULL in {tbl}; write timestamp unlogged.",
+     "Keep {col} labeled as 'unrecorded'. Do not backfill an estimated write timestamp."),
+    ("load", "missing_timestamp", "mark_unrecorded", True,
+     '{{"event":"batch_complete","source":"custody_feed","table":"{tbl}","null_field":"{col}","rows":{n},"pct":{pct},"detail":"fetch_at={ts}, database write timestamp unrecorded"}}',
+     "Keep {col} labeled as 'unrecorded'. Do not substitute fetch time ({ts}) or backfill."),
     ("pre_upsert", "missing_identifier", "exclude_and_log", True,
      "Reconciliation diff ({period}): source total exceeds loaded total in {tbl} by {val} {ccy} ({pct}%) due to {n} records without {id_type}.",
      "Filter out the {n} records lacking {id_type} pre-upsert and log the {val} {ccy} ({pct}%) excluded total. Never guess or pad missing identifiers."),
+    ("pre_upsert", "missing_identifier", "exclude_and_log", False,
+     "[{ts}] {{sanitizer.py:55}} WARNING - Screening {batch} for {tbl}: records lacking {id_type} excluded prior to warehouse upsert.",
+     "Filter out records lacking {id_type} pre-upsert and log the shortfall. Never guess or pad missing identifiers."),
+    ("pre_upsert", "missing_identifier", "exclude_and_log", True,
+     '{{"event":"validation_drop","stream":"holdings_xml","period":"{period}","dropped_rows":{n},"dropped_pct":{pct},"reason":"blank {id_type} prior to upsert"}}',
+     "Filter out the {n} records lacking {id_type} pre-upsert and log the {pct}% excluded share."),
     ("dbt_mart", "snapshot_gap", "preserve_null", False,
      "Analytics view warning: period-over-period delta for {entity} in {period} encountered missing prior-quarter snapshot ({prev_period}).",
      "Keep period-over-period delta as NULL for {period} because {prev_period} is unavailable. Never coerce missing snapshot comparisons to 0."),
+    ("dbt_mart", "snapshot_gap", "preserve_null", False,
+     "[{ts}] {{transform_job.py:201}} INFO - Computing mart {tbl} ({period})\n[{ts}] {{transform_job.py:219}} WARNING - Prior period {prev_period} missing for {entity}; delta left NULL.",
+     "Keep period-over-period delta as NULL for {period} because {prev_period} is unavailable. Never coerce to 0."),
+    ("dbt_mart", "snapshot_gap", "preserve_null", False,
+     '{{"event":"mart_notice","model":"{tbl}","period":"{period}","prior_period":"{prev_period}","entity":"{entity}","detail":"prior snapshot unavailable; period delta preserved as NULL"}}',
+     "Keep period-over-period delta as NULL for {period} because {prev_period} is unavailable."),
     ("identity_resolution", "identifier_collision", "halt_disambiguation", True,
      "Key check on {tbl} ({period}): {n} distinct entities share identical {id_type} ({code}) in the same reporting snapshot.",
-     "Halt automatic merge on {id_type} ({code}) and use composite normalized name plus source key to prevent collapsing distinct entities.")
+     "Halt automatic merge on {id_type} ({code}) and use composite normalized name plus source key to prevent collapsing distinct entities."),
+    ("identity_resolution", "identifier_collision", "halt_disambiguation", True,
+     '{{"event":"key_conflict","table":"{tbl}","period":"{period}","duplicate_id":"{code}","entity_count":{n},"detail":"distinct funds share same {id_type} in snapshot"}}',
+     "Halt automatic merge on {id_type} ({code}) and require composite key disambiguation.")
+]
+
+OOD_NEGATIVES = [
+    '{"event":"api_throttle","source":"crm_sync","code":"HTTP_429","detail":"Upstream rate limit exceeded; retry scheduled"}',
+    '{"event":"credential_error","destination":"cloud_dw","code":"TOKEN_EXPIRED","detail":"Warehouse service account token expired"}',
+    '{"event":"ddl_notice","source":"billing_api","table":"orders","detail":"New column metadata_json added; schema migration paused"}',
+    '{"event":"connector_status","source":"marketing_hub","status":"DISABLED","detail":"Sync disabled by operator"}',
+    "[2026-12-23, 04:10:00 UTC] {worker.py:412} ERROR - Task killed with SIGKILL (exit code 137: container memory limit exceeded).",
+    "[2026-12-23, 04:12:18 UTC] {db_pool.py:89} ERROR - OperationalError: could not connect to host 10.0.2.15 port 5432: Connection refused.",
+    "[2026-12-23, 04:15:40 UTC] {loader.py:33} ERROR - ImportError: cannot import name 'etree' from 'lxml' during DAG parse.",
+    "[2026-12-23, 04:19:02 UTC] {heartbeat.py:190} WARNING - Worker heartbeat missed for 300s; marking task instance zombie."
 ]
 
 TABLES = ["raw.holding_lines", "stg_holdings", "analytics.mv_holdings", "sec_filings_ingest", "nav_reconcile", "positions_snap"]
@@ -84,7 +115,7 @@ CCYS = ["SEK", "EUR", "USD"]
 PERIODS = [("2025Q4", "2025Q3"), ("2026Q1", "2025Q4"), ("2026Q2", "2026Q1")]
 
 syn_rows = []
-for _ in range(320):
+for _ in range(360):
     stage, issue, disp, has_qty, p_tpl, r_tpl = random.choice(SYN_CASES)
     period, prev_period = random.choice(PERIODS)
     params = {
@@ -116,6 +147,13 @@ for _ in range(320):
         {"role": "assistant", "content": target}
     ]})
 
+for neg in OOD_NEGATIVES * 8:
+    syn_rows.append({"messages": [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": neg},
+        {"role": "assistant", "content": "HALT: out_of_scope_pipeline_issue"}
+    ]})
+
 all_rows = real_rows + syn_rows
 random.shuffle(all_rows)
 split = int(len(all_rows) * 0.85)
@@ -125,4 +163,4 @@ out_dir.mkdir(exist_ok=True)
 for name, subset in [("train.jsonl", all_rows[:split]), ("valid.jsonl", all_rows[split:])]:
     p = out_dir / name
     p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in subset) + "\n", encoding="utf-8")
-    print(f"Wrote {len(subset)} rows -> {p} (includes real GitHub issues + HALT negatives)")
+    print(f"Wrote {len(subset)} rows -> {p}")
