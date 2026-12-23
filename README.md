@@ -1,7 +1,7 @@
 # reg-gate: EU Regulatory & Data Pipeline Triage + Policy Harness (Apple Silicon)
 
-[![Hugging Face Reg](https://shields.io)](https://huggingface.co/Dvjosef/reg-gate-qwen2.5-3b-mlx)
-[![Hugging Face DE](https://shields.io)](https://huggingface.co)
+[![Hugging Face Reg](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Reg%20Gate-yellow)](https://huggingface.co/Dvjosef/reg-gate-qwen2.5-3b-mlx)
+[![Hugging Face DE](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-DE-yellow)](https://huggingface.co)
 
 A zero-egress triage CLI and deterministic policy harness fine-tuned on **Apple M4 (16 GB)** using `mlx-lm`. Ships with two single-purpose 4-bit QLoRA adapters (`Qwen2.5-3B-Instruct-4bit`) wrapped in a shortcircuit **`ALLOW` / `HALT` / `DENY`** gate (`harness.py`):
 - `--mode reg`: Parses unstructured EU supervisory inquiries (EBA, ESMA, CRR, PSD2, DORA) into compact JSON.
